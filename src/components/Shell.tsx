@@ -1,5 +1,21 @@
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+
+// Below this width the fixed sidebar collapses to a sticky top strip.
+const MOBILE_BREAKPOINT = 720;
+
+function useIsMobile(threshold = MOBILE_BREAKPOINT): boolean {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < threshold : false
+  );
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < threshold);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [threshold]);
+  return isMobile;
+}
 
 // ---------- Navigation definition ----------
 type NavEntry = {
@@ -52,6 +68,14 @@ const I = {
       <path d="M18 10.5c0 5-6 5-6 9" />
     </svg>
   ),
+  calendar: (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4" />
+      <path d="M8 3v4" />
+      <path d="M3 10h18" />
+    </svg>
+  ),
 };
 
 export const NAV: NavEntry[] = [
@@ -61,6 +85,7 @@ export const NAV: NavEntry[] = [
   { to: "/conversations", label: "Talks", num: "03", icon: I.chat },
   { to: "/opportunities", label: "Roles", num: "04", icon: I.scale },
   { to: "/patterns", label: "Patterns", num: "05", icon: I.branch },
+  { to: "/event", label: "Event", icon: I.calendar },
 ];
 
 // ---------- Sidebar ----------
@@ -75,6 +100,8 @@ function Sidebar({
   hypothesisShort: string;
   hypothesisMeta: string;
 }) {
+  const isMobile = useIsMobile();
+  if (isMobile) return <MobileNavBar ownerInitials={ownerInitials} />;
   return (
     <aside
       style={{
@@ -214,6 +241,85 @@ function Sidebar({
   );
 }
 
+// ---------- Mobile nav bar ----------
+function MobileNavBar({ ownerInitials }: { ownerInitials: string }) {
+  return (
+    <header
+      style={{
+        position: "sticky",
+        top: 0,
+        zIndex: 30,
+        background: "rgba(251, 250, 247, 0.92)",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        borderBottom: "1px solid var(--gh-line)",
+        padding: "8px 12px",
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+      }}
+    >
+      <nav
+        style={{
+          display: "flex",
+          gap: 4,
+          flex: 1,
+          overflowX: "auto",
+          WebkitOverflowScrolling: "touch",
+          scrollbarWidth: "none",
+        }}
+      >
+        {NAV.map((entry) => (
+          <MobileNavRow key={entry.to} entry={entry} />
+        ))}
+      </nav>
+      <div
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 999,
+          background: "var(--gh-slate)",
+          color: "var(--gh-canvas)",
+          display: "grid",
+          placeItems: "center",
+          fontSize: 11,
+          fontWeight: 600,
+          flexShrink: 0,
+        }}
+      >
+        {ownerInitials}
+      </div>
+    </header>
+  );
+}
+
+function MobileNavRow({ entry }: { entry: NavEntry }) {
+  return (
+    <NavLink
+      to={entry.to}
+      end={entry.to === "/"}
+      style={({ isActive }) => ({
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        padding: "8px 12px",
+        borderRadius: 999,
+        background: isActive ? "var(--gh-rust)" : "transparent",
+        color: isActive ? "var(--gh-canvas)" : "var(--gh-muted)",
+        fontFamily: "var(--gh-sans)",
+        fontSize: 12,
+        fontWeight: 600,
+        textDecoration: "none",
+        flexShrink: 0,
+        whiteSpace: "nowrap",
+      })}
+    >
+      {entry.icon}
+      <span>{entry.label}</span>
+    </NavLink>
+  );
+}
+
 function NavRow({ entry }: { entry: NavEntry }) {
   return (
     <NavLink
@@ -251,21 +357,24 @@ function Topbar({
   crumbs: string[];
   actions?: ReactNode;
 }) {
+  const isMobile = useIsMobile();
   return (
     <header
       style={{
-        position: "sticky",
+        position: isMobile ? "static" : "sticky",
         top: 0,
         zIndex: 20,
-        height: 68,
+        minHeight: isMobile ? 56 : 68,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "0 32px",
-        background: "rgba(245, 244, 241, 0.85)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
-        borderBottom: "1px solid var(--gh-line-soft)",
+        gap: 12,
+        flexWrap: isMobile ? "wrap" : "nowrap",
+        padding: isMobile ? "12px 16px" : "0 32px",
+        background: isMobile ? "transparent" : "rgba(245, 244, 241, 0.85)",
+        backdropFilter: isMobile ? "none" : "blur(14px)",
+        WebkitBackdropFilter: isMobile ? "none" : "blur(14px)",
+        borderBottom: isMobile ? "none" : "1px solid var(--gh-line-soft)",
       }}
     >
       <nav style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -309,11 +418,14 @@ export function Page({
   crumbs: string[];
   actions?: ReactNode;
 }) {
+  const isMobile = useIsMobile();
   return (
     <main
       className="gh-canvas"
       style={{
-        marginLeft: "calc(var(--gh-sidebar-w) + var(--gh-sidebar-inset) * 2)",
+        marginLeft: isMobile
+          ? 0
+          : "calc(var(--gh-sidebar-w) + var(--gh-sidebar-inset) * 2)",
         minHeight: "100vh",
       }}
     >
@@ -322,7 +434,7 @@ export function Page({
         style={{
           maxWidth: "var(--gh-content-max)",
           margin: "0 auto",
-          padding: "32px 32px 64px",
+          padding: isMobile ? "16px 16px 48px" : "32px 32px 64px",
         }}
       >
         {children}

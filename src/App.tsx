@@ -6,6 +6,7 @@ import DirectionsPage from "./pages/Directions";
 import ProfilePage from "./pages/Profile";
 import ConversationsPage from "./pages/Conversations";
 import ConversationPage from "./pages/Conversation";
+import EventPage from "./pages/Event";
 import { StubPage } from "./pages/StubPage";
 import { StoreProvider, useConversations, useProfile } from "./lib/store";
 
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/directions" element={<DirectionsPage />} />
           <Route path="/conversations" element={<ConversationsPage />} />
           <Route path="/conversations/:id" element={<ConversationPage />} />
+          <Route path="/event" element={<EventPage />} />
           <Route
             path="/opportunities"
             element={
